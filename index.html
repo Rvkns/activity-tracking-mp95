@@ -584,16 +584,16 @@
               <select id="timelinePmFilter" class="form-select" style="min-width:210px;">
                 <option value="">Tutti i Coordinatori</option>
               </select>
-              <select id="timelineStatusFilter" class="form-select" style="min-width:150px;">
-                <option value="">Tutti gli Stati</option>
-                <option value="In corso">In corso</option>
-                <option value="Manutenzione">Manutenzione</option>
-                <option value="Terminato">Terminato</option>
-                <option value="Stand by">Stand by</option>
-                <option value="Da iniziare">Da iniziare</option>
-                <option value="Attività periodica">Attività periodica</option>
-                <option value="Spot">Spot</option>
-              </select>
+              <div id="timelineStatusFilter" class="multi-select">
+                <button type="button" class="select-input multi-select-toggle" aria-haspopup="true" aria-expanded="false">
+                  <span class="multi-select-label">Tutti gli Stati</span>
+                  <i class="fa-solid fa-chevron-down"></i>
+                </button>
+                <div class="multi-select-panel" hidden>
+                  <div class="multi-select-options"><!-- Built from project data --></div>
+                  <button type="button" class="multi-select-clear">Mostra tutti</button>
+                </div>
+              </div>
               <button class="btn btn-primary btn-sm" onclick="openCreateProjectModal()">
                 <i class="fa-solid fa-plus"></i> Nuova Attività
               </button>
@@ -1019,7 +1019,7 @@
               <ul style="margin-left:1.2rem; line-height:1.8;">
                 <li><b>Tab Selettore Ambito:</b> Passa istantaneamente tra <i>Roadmap Progetti</i>, <i>Manutenzioni & Spot</i> e <i>Vista Completa</i> con badge contatore.</li>
                 <li><b>Filtro Coordinatore:</b> Seleziona un coordinatore specifico per isolare le sue attività.</li>
-                <li><b>Filtro Stato:</b> Filtra per stato del progetto (In corso, Manutenzione, Da iniziare, ecc.).</li>
+                <li><b>Filtro Stato:</b> Spunta uno o più stati (scelta multipla) per filtrare le attività. L'elenco si costruisce dagli stati presenti nei progetti; "Mostra tutti" rimuove le selezioni.</li>
               </ul>
             </div>
           </div>

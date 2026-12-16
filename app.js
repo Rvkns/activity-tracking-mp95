@@ -1400,7 +1400,7 @@ function initProjectsView() {
   populatePmFilterOptions();
 
   document.getElementById('projectSearchInput').addEventListener('input', renderProjectsTable);
-  initStatusMultiSelect();
+  initStatusMultiSelect('statusFilter', renderProjectsTable);
   populateStatusFilterOptions();
   document.getElementById('pmFilter').addEventListener('change', renderProjectsTable);
   const tFilter = document.getElementById('tempisticheFilter');
@@ -1529,38 +1529,45 @@ function formatFriendlyDate(dateStr) {
   return `<span class="date-pill" style="${style}" title="${titleAttr}">${label}</span>`;
 }
 
-// Multi-select status filter: returns lowercased selected states (empty = all)
-function getSelectedStatuses() {
-  return Array.from(document.querySelectorAll('#statusFilter input[type="checkbox"]:checked'))
+// Multi-select status filters (Projects + Timeline), built from the states present in the data
+const STATUS_FILTER_IDS = ['statusFilter', 'timelineStatusFilter'];
+
+// Returns lowercased selected states (empty = all)
+function getSelectedStatuses(rootId = 'statusFilter') {
+  return Array.from(document.querySelectorAll(`#${rootId} input[type="checkbox"]:checked`))
     .map(cb => cb.value.toLowerCase());
 }
 
-function updateStatusFilterLabel() {
-  const label = document.querySelector('#statusFilter .multi-select-label');
+function matchesStatusSelection(project, selectedStatuses) {
+  return selectedStatuses.length === 0 ||
+    selectedStatuses.includes((project.stato || '').trim().toLowerCase());
+}
+
+function updateStatusFilterLabel(rootId) {
+  const label = document.querySelector(`#${rootId} .multi-select-label`);
   if (!label) return;
-  const checked = Array.from(document.querySelectorAll('#statusFilter input[type="checkbox"]:checked'))
+  const checked = Array.from(document.querySelectorAll(`#${rootId} input[type="checkbox"]:checked`))
     .map(cb => cb.value);
   if (checked.length === 0) label.textContent = 'Tutti gli Stati';
   else if (checked.length <= 2) label.textContent = checked.join(', ');
   else label.textContent = `${checked.length} Stati selezionati`;
 }
 
-// Build status checkboxes from the states actually present in the data, keeping current selection
+// Rebuild status checkboxes of every status filter, keeping current selection
 function populateStatusFilterOptions() {
-  const container = document.querySelector('#statusFilter .multi-select-options');
-  if (!container) return;
-
-  const selected = new Set(getSelectedStatuses());
   const states = new Map(); // lowercased key -> display label
   projects.forEach(p => {
     const st = (p.stato || '').trim();
     if (st && !states.has(st.toLowerCase())) states.set(st.toLowerCase(), st);
   });
+  const sorted = Array.from(states.values()).sort((a, b) => a.localeCompare(b, 'it'));
 
-  container.replaceChildren();
-  Array.from(states.values())
-    .sort((a, b) => a.localeCompare(b, 'it'))
-    .forEach(st => {
+  STATUS_FILTER_IDS.forEach(rootId => {
+    const container = document.querySelector(`#${rootId} .multi-select-options`);
+    if (!container) return;
+    const selected = new Set(getSelectedStatuses(rootId));
+    container.replaceChildren();
+    sorted.forEach(st => {
       const option = document.createElement('label');
       option.className = 'multi-select-option';
       const cb = document.createElement('input');
@@ -1570,11 +1577,12 @@ function populateStatusFilterOptions() {
       option.append(cb, ' ' + st);
       container.appendChild(option);
     });
-  updateStatusFilterLabel();
+    updateStatusFilterLabel(rootId);
+  });
 }
 
-function initStatusMultiSelect() {
-  const root = document.getElementById('statusFilter');
+function initStatusMultiSelect(rootId, onChange) {
+  const root = document.getElementById(rootId);
   if (!root) return;
   const toggle = root.querySelector('.multi-select-toggle');
   const panel = root.querySelector('.multi-select-panel');
@@ -1590,13 +1598,13 @@ function initStatusMultiSelect() {
   });
   // Delegated: checkboxes are rebuilt whenever data changes
   root.querySelector('.multi-select-options').addEventListener('change', () => {
-    updateStatusFilterLabel();
-    renderProjectsTable();
+    updateStatusFilterLabel(rootId);
+    onChange();
   });
   root.querySelector('.multi-select-clear').addEventListener('click', () => {
     root.querySelectorAll('input[type="checkbox"]').forEach(cb => { cb.checked = false; });
-    updateStatusFilterLabel();
-    renderProjectsTable();
+    updateStatusFilterLabel(rootId);
+    onChange();
   });
   document.addEventListener('click', e => {
     if (!root.contains(e.target)) setOpen(false);
@@ -1623,7 +1631,7 @@ function renderProjectsTable() {
   const filtered = projects.filter(p => {
     const matchesSearch = p.progetto.toLowerCase().includes(search) || p.pm.toLowerCase().includes(search) ||
       (p.risorsa || '').toLowerCase().includes(search);
-    const matchesStatus = selectedStatuses.length === 0 || selectedStatuses.includes(p.stato.trim().toLowerCase());
+    const matchesStatus = matchesStatusSelection(p, selectedStatuses);
     const matchesPm = !pmFilter || p.pm.trim() === pmFilter;
     const matchesTempistiche = !tempisticheFilter ||
       (p.stato_tempistiche || 'In linea').toLowerCase() === tempisticheFilter.toLowerCase();
@@ -2769,10 +2777,10 @@ function updateTimelineBadges() {
 
 function initTimelineView() {
   const pmFilter = document.getElementById('timelinePmFilter');
-  const statusFilter = document.getElementById('timelineStatusFilter');
 
   if (pmFilter) pmFilter.addEventListener('change', refreshTimelineView);
-  if (statusFilter) statusFilter.addEventListener('change', refreshTimelineView);
+  initStatusMultiSelect('timelineStatusFilter', refreshTimelineView);
+  populateStatusFilterOptions();
 
   // Type Filter Tabs: Roadmap vs Continuous vs All
   const typeButtons = [
@@ -2881,7 +2889,7 @@ function renderGanttChart() {
   }
 
   const pmFilterVal = (document.getElementById('timelinePmFilter')?.value || '').toLowerCase();
-  const statusFilterVal = (document.getElementById('timelineStatusFilter')?.value || '').toLowerCase();
+  const timelineStatuses = getSelectedStatuses('timelineStatusFilter');
 
   const currentYear = new Date().getFullYear();
   const months = ['Gen', 'Feb', 'Mar', 'Apr', 'Mag', 'Giug', 'Lug', 'Ago', 'Set', 'Ott', 'Nov', 'Dic'];
@@ -2906,8 +2914,8 @@ function renderGanttChart() {
     // Only include Roadmap projects in the Gantt timeline
     pmProjects = pmProjects.filter(p => isRoadmapProject(p));
 
-    if (statusFilterVal) {
-      pmProjects = pmProjects.filter(p => p.stato.toLowerCase().includes(statusFilterVal));
+    if (timelineStatuses.length) {
+      pmProjects = pmProjects.filter(p => matchesStatusSelection(p, timelineStatuses));
     }
 
     if (pmProjects.length === 0) return;
@@ -3004,7 +3012,7 @@ function renderContinuousActivitiesPanel() {
   if (!container) return;
 
   const pmFilterVal = (document.getElementById('timelinePmFilter')?.value || '').toLowerCase();
-  const statusFilterVal = (document.getElementById('timelineStatusFilter')?.value || '').toLowerCase();
+  const timelineStatuses = getSelectedStatuses('timelineStatusFilter');
 
   const allCoordinatorsList = getAllCoordinators();
   const coordsToDisplay = allCoordinatorsList.filter(c => !pmFilterVal || c.name.toLowerCase().includes(pmFilterVal));
@@ -3019,8 +3027,8 @@ function renderContinuousActivitiesPanel() {
     // Only include continuous/maintenance/spot activities
     let continuousTasks = pmProjects.filter(p => isContinuousActivity(p));
 
-    if (statusFilterVal) {
-      continuousTasks = continuousTasks.filter(p => p.stato.toLowerCase().includes(statusFilterVal));
+    if (timelineStatuses.length) {
+      continuousTasks = continuousTasks.filter(p => matchesStatusSelection(p, timelineStatuses));
     }
 
     if (continuousTasks.length === 0) return;
@@ -3097,14 +3105,14 @@ function renderCalendarGrid() {
   }
 
   const pmFilterVal = (document.getElementById('timelinePmFilter')?.value || '').toLowerCase();
-  const statusFilterVal = (document.getElementById('timelineStatusFilter')?.value || '').toLowerCase();
+  const timelineStatuses = getSelectedStatuses('timelineStatusFilter');
 
   let filteredProjects = projects.filter(p => !isProjectCompleted(p));
   if (pmFilterVal) {
     filteredProjects = filteredProjects.filter(p => sanitizeProjectPM(p.pm).toLowerCase().includes(pmFilterVal));
   }
-  if (statusFilterVal) {
-    filteredProjects = filteredProjects.filter(p => p.stato.toLowerCase().includes(statusFilterVal));
+  if (timelineStatuses.length) {
+    filteredProjects = filteredProjects.filter(p => matchesStatusSelection(p, timelineStatuses));
   }
 
   // Filter roadmap projects for the calendar day cells

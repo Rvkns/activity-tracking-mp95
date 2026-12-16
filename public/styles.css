@@ -684,6 +684,12 @@ header.topbar {
   box-shadow: var(--shadow-md);
 }
 
+/* Timeline filter sits at the right edge: open the panel leftwards */
+#timelineStatusFilter .multi-select-panel {
+  left: auto;
+  right: 0;
+}
+
 .multi-select-option {
   display: flex;
   align-items: center;
