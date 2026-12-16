@@ -305,16 +305,16 @@
             <input type="text" id="projectSearchInput" placeholder="Cerca per nome progetto o coordinatore...">
           </div>
           <div class="filter-group">
-            <select id="statusFilter" class="select-input">
-              <option value="">Tutti gli Stati</option>
-              <option value="In corso">In corso</option>
-              <option value="Manutenzione">Manutenzione</option>
-              <option value="Terminato">Terminato</option>
-              <option value="Stand by">Stand by</option>
-              <option value="Da iniziare">Da iniziare</option>
-              <option value="Attività periodica">Attività periodica</option>
-              <option value="Spot">Spot</option>
-            </select>
+            <div id="statusFilter" class="multi-select">
+              <button type="button" class="select-input multi-select-toggle" aria-haspopup="true" aria-expanded="false">
+                <span class="multi-select-label">Tutti gli Stati</span>
+                <i class="fa-solid fa-chevron-down"></i>
+              </button>
+              <div class="multi-select-panel" hidden>
+                <div class="multi-select-options"><!-- Built from project data --></div>
+                <button type="button" class="multi-select-clear">Mostra tutti</button>
+              </div>
+            </div>
             <select id="pmFilter" class="select-input">
               <option value="">Tutti i PM / Coordinatori</option>
               <!-- Dynamic PM options -->
@@ -799,14 +799,14 @@
             <div class="wiki-feature-box">
               <ul style="margin-left:1.2rem; line-height:1.8;">
                 <li><b>🔍 Ricerca Testuale:</b> Digita nel campo di ricerca per filtrare in tempo reale per <b>nome progetto</b>, <b>nome coordinatore</b> o <b>nome risorsa</b>. La ricerca è istantanea ad ogni carattere digitato.</li>
-                <li><b>📋 Filtro Stato:</b> Seleziona uno stato specifico dal menu a tendina (In corso, Manutenzione, Terminato, Stand by, Da iniziare, Attività periodica, Spot) per visualizzare solo i progetti con quello stato.</li>
+                <li><b>📋 Filtro Stato:</b> Apri il menu e spunta uno o più stati (scelta multipla) per visualizzare solo i progetti in quegli stati. L'elenco si costruisce automaticamente dagli stati effettivamente presenti nei progetti. Usa "Mostra tutti" per togliere tutte le selezioni.</li>
                 <li><b>👤 Filtro PM / Coordinatore:</b> Seleziona un coordinatore per visualizzare solo i suoi progetti.</li>
                 <li><b>⏱️ Filtro Tempistiche:</b> Filtra per stato delle tempistiche (🟢 In linea, 🟡 A rischio, 🔴 In ritardo).</li>
                 <li><b>🏢 Filtro Reparto:</b> Filtra per area aziendale (Data management, Innovation, Digital, Corporate, Governance, Infrastructure).</li>
               </ul>
             </div>
             <div class="wiki-feature-box warning">
-              <b>💡 Suggerimento:</b> Tutti i filtri sono <b>combinabili</b> tra loro. Ad esempio puoi cercare "CMS", selezionare stato "In corso" e filtrare per un PM specifico contemporaneamente. Per rimuovere un filtro, riporta il menu a tendina su "Tutti" o cancella il testo di ricerca.
+              <b>💡 Suggerimento:</b> Tutti i filtri sono <b>combinabili</b> tra loro. Ad esempio puoi cercare "CMS", selezionare gli stati "In corso" e "Manutenzione" e filtrare per un PM specifico contemporaneamente. Per rimuovere un filtro, riporta il menu a tendina su "Tutti" (per gli Stati usa "Mostra tutti") o cancella il testo di ricerca.
             </div>
           </div>
 

@@ -458,6 +458,7 @@ function refreshAllViews() {
   renderCompletedView();
   renderCoordinatorsGrid();
   populatePmFilterOptions();
+  populateStatusFilterOptions();
   populateTimelinePmFilter();
   refreshTimelineView();
 }
@@ -1399,7 +1400,8 @@ function initProjectsView() {
   populatePmFilterOptions();
 
   document.getElementById('projectSearchInput').addEventListener('input', renderProjectsTable);
-  document.getElementById('statusFilter').addEventListener('change', renderProjectsTable);
+  initStatusMultiSelect();
+  populateStatusFilterOptions();
   document.getElementById('pmFilter').addEventListener('change', renderProjectsTable);
   const tFilter = document.getElementById('tempisticheFilter');
   if (tFilter) tFilter.addEventListener('change', renderProjectsTable);
@@ -1527,12 +1529,89 @@ function formatFriendlyDate(dateStr) {
   return `<span class="date-pill" style="${style}" title="${titleAttr}">${label}</span>`;
 }
 
+// Multi-select status filter: returns lowercased selected states (empty = all)
+function getSelectedStatuses() {
+  return Array.from(document.querySelectorAll('#statusFilter input[type="checkbox"]:checked'))
+    .map(cb => cb.value.toLowerCase());
+}
+
+function updateStatusFilterLabel() {
+  const label = document.querySelector('#statusFilter .multi-select-label');
+  if (!label) return;
+  const checked = Array.from(document.querySelectorAll('#statusFilter input[type="checkbox"]:checked'))
+    .map(cb => cb.value);
+  if (checked.length === 0) label.textContent = 'Tutti gli Stati';
+  else if (checked.length <= 2) label.textContent = checked.join(', ');
+  else label.textContent = `${checked.length} Stati selezionati`;
+}
+
+// Build status checkboxes from the states actually present in the data, keeping current selection
+function populateStatusFilterOptions() {
+  const container = document.querySelector('#statusFilter .multi-select-options');
+  if (!container) return;
+
+  const selected = new Set(getSelectedStatuses());
+  const states = new Map(); // lowercased key -> display label
+  projects.forEach(p => {
+    const st = (p.stato || '').trim();
+    if (st && !states.has(st.toLowerCase())) states.set(st.toLowerCase(), st);
+  });
+
+  container.replaceChildren();
+  Array.from(states.values())
+    .sort((a, b) => a.localeCompare(b, 'it'))
+    .forEach(st => {
+      const option = document.createElement('label');
+      option.className = 'multi-select-option';
+      const cb = document.createElement('input');
+      cb.type = 'checkbox';
+      cb.value = st;
+      cb.checked = selected.has(st.toLowerCase());
+      option.append(cb, ' ' + st);
+      container.appendChild(option);
+    });
+  updateStatusFilterLabel();
+}
+
+function initStatusMultiSelect() {
+  const root = document.getElementById('statusFilter');
+  if (!root) return;
+  const toggle = root.querySelector('.multi-select-toggle');
+  const panel = root.querySelector('.multi-select-panel');
+
+  const setOpen = open => {
+    panel.hidden = !open;
+    toggle.setAttribute('aria-expanded', String(open));
+  };
+
+  toggle.addEventListener('click', e => {
+    e.stopPropagation();
+    setOpen(panel.hidden);
+  });
+  // Delegated: checkboxes are rebuilt whenever data changes
+  root.querySelector('.multi-select-options').addEventListener('change', () => {
+    updateStatusFilterLabel();
+    renderProjectsTable();
+  });
+  root.querySelector('.multi-select-clear').addEventListener('click', () => {
+    root.querySelectorAll('input[type="checkbox"]').forEach(cb => { cb.checked = false; });
+    updateStatusFilterLabel();
+    renderProjectsTable();
+  });
+  document.addEventListener('click', e => {
+    if (!root.contains(e.target)) setOpen(false);
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && !panel.hidden) { setOpen(false); toggle.focus(); }
+  });
+}
+
 function renderProjectsTable() {
   const tbody = document.getElementById('projectsTableBody');
   if (!tbody) return;
 
   const search = document.getElementById('projectSearchInput').value.toLowerCase();
-  const statusFilter = document.getElementById('statusFilter').value;
+  const selectedStatuses = getSelectedStatuses();
   const pmFilter = document.getElementById('pmFilter').value;
   const tFilter = document.getElementById('tempisticheFilter');
   const tempisticheFilter = tFilter ? tFilter.value : '';
@@ -1544,7 +1623,7 @@ function renderProjectsTable() {
   const filtered = projects.filter(p => {
     const matchesSearch = p.progetto.toLowerCase().includes(search) || p.pm.toLowerCase().includes(search) ||
       (p.risorsa || '').toLowerCase().includes(search);
-    const matchesStatus = !statusFilter || p.stato.trim().toLowerCase() === statusFilter.toLowerCase();
+    const matchesStatus = selectedStatuses.length === 0 || selectedStatuses.includes(p.stato.trim().toLowerCase());
     const matchesPm = !pmFilter || p.pm.trim() === pmFilter;
     const matchesTempistiche = !tempisticheFilter ||
       (p.stato_tempistiche || 'In linea').toLowerCase() === tempisticheFilter.toLowerCase();
