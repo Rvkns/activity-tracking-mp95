@@ -2755,8 +2755,18 @@ function getContinuousTaskIcon(p) {
   return 'fa-solid fa-wrench';
 }
 
+// Badges reflect the active Timeline filters (coordinator + states)
 function updateTimelineBadges() {
-  const activeProjects = projects.filter(p => !isProjectCompleted(p));
+  const pmFilterVal = (document.getElementById('timelinePmFilter')?.value || '').toLowerCase();
+  const timelineStatuses = getSelectedStatuses('timelineStatusFilter');
+  const matchingCoords = new Set(getAllCoordinators()
+    .filter(c => c.name.toLowerCase().includes(pmFilterVal))
+    .map(c => c.name.trim().toLowerCase()));
+
+  const activeProjects = projects.filter(p =>
+    !isProjectCompleted(p) &&
+    matchesStatusSelection(p, timelineStatuses) &&
+    (!pmFilterVal || matchingCoords.has(sanitizeProjectPM(p.pm).toLowerCase())));
   const roadmapPrjs = activeProjects.filter(isRoadmapProject);
   const continuousPrjs = activeProjects.filter(isContinuousActivity);
 
@@ -2856,6 +2866,7 @@ function populateTimelinePmFilter() {
 }
 
 function refreshTimelineView() {
+  updateTimelineBadges();
   if (currentTimelineViewMode === 'gantt') {
     renderGanttChart();
   } else {
@@ -2864,7 +2875,6 @@ function refreshTimelineView() {
 }
 
 function renderGanttChart() {
-  updateTimelineBadges();
 
   const ganttCard = document.getElementById('ganttChartCard');
   const continuousPanel = document.getElementById('continuousPanelSection');

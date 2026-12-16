@@ -651,6 +651,7 @@ header.topbar {
   gap: 0.6rem;
   min-width: 170px;
   max-width: 240px;
+  min-height: 2.9em; /* match native select height */
   text-align: left;
 }
 
